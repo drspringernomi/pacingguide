@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Super Pacing Guide Maker!</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f9ff; /* Light blue background */
+        }
+        /* Additional custom styles if needed */
+        .message-box {
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border-radius: 0.5rem;
+            font-weight: 500;
+        }
+        .message-box-success {
+            background-color: #d1fae5; /* Green for success */
+            color: #065f46;
+        }
+        .message-box-error {
+            background-color: #fee2e2; /* Red for error */
+            color: #991b1b;
+        }
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #pacingTableContainer, #pacingTableContainer * {
+                visibility: visible;
+            }
+            #pacingTableContainer {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+            }
+            button {
+                display: none !important;
+            }
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="text-gray-800 antialiased">
+    <div class="container mx-auto p-4 sm:p-6 lg:p-8 max-w-3xl">
+
+        <header class="text-center mb-8">
+            <h1 class="text-3xl sm:text-4xl font-bold text-blue-600 mb-2">Your Super Pacing Guide Maker! 🚀</h1>
+            <p class="text-lg text-gray-700">Feeling a bit overwhelmed? No worries! Let's break down your work into easy steps (weekdays only!). You totally got this!</p>
+        </header>
+
+        <div id="messageArea" class="mb-4"></div>
+
+        <section class="bg-white p-6 rounded-xl shadow-lg mb-8">
+            <h2 class="text-2xl font-semibold text-blue-500 mb-4">1. Tell Us Your Tasks</h2>
+            <p class="text-gray-600 mb-3">List all the assignments or tasks you need to do. You can even copy your to-do list from GLOBE and paste it here! Put each one on a new line. If you want to group tasks under a subject or topic (like "Math" or "History Project"), type the topic on its own line before the tasks for it.</p>
+            <ul class="list-disc list-inside text-sm text-gray-500 mb-4 pl-4">
+                <li>Example:</li>
+                <li>Math</li>
+                <li>Homework pg. 52</li>
+                <li>Study for quiz</li>
+                <li>History Project</li>
+                <li>Research topic</li>
+            </ul>
+            <div class="mb-4">
+                <label for="assignments" class="block text-sm font-medium text-gray-700 mb-1">Your Assignments:</label>
+                <textarea id="assignments" rows="6" class="w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500" placeholder="Type your subjects and assignments here, one per line..."></textarea>
+            </div>
+
+            <h2 class="text-2xl font-semibold text-blue-500 mb-4 mt-6">2. Pick Your Goal Date</h2>
+            <p class="text-gray-600 mb-3">When do you want to have everything done and feel super accomplished?</p>
+            <div class="mb-4">
+                <label for="targetDate" class="block text-sm font-medium text-gray-700 mb-1">I want to be all caught up by:</label>
+                <input type="date" id="targetDate" class="w-full sm:w-auto p-3 border border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500">
+            </div>
+
+            <button id="generateButton" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-6 rounded-lg shadow-md transition duration-150 ease-in-out text-lg">
+                ✨ Create My Awesome Plan! ✨
+            </button>
+        </section>
+
+        <section id="resultsSection" class="bg-white p-6 rounded-xl shadow-lg hidden">
+            <h2 class="text-2xl font-semibold text-green-600 mb-4">🎉 Your Weekday Pacing Plan is Ready! 🎉</h2>
+            <p class="text-gray-700 mb-4">Awesome job! Here's your step-by-step guide for weekdays. Remember, weekends are for relaxing and recharging!</p>
+            
+            <div id="pacingTableContainer" class="overflow-x-auto mb-6">
+                <!-- Table will be injected here by JavaScript -->
+            </div>
+            
+            <button id="copyButton" class="w-full sm:w-auto bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-4 rounded-lg shadow-md transition duration-150 ease-in-out mr-2 mb-2 sm:mb-0">
+                📋 Copy My Plan
+            </button>
+            <button id="printButton" class="w-full sm:w-auto bg-purple-500 hover:bg-purple-600 text-white font-bold py-3 px-4 rounded-lg shadow-md transition duration-150 ease-in-out">
+                🖨️ Print My Plan
+            </button>
+        </section>
+
+        <footer class="text-center mt-12 text-sm text-gray-500">
+            <p>Keep shining! You're capable of amazing things. ✨</p>
+        </footer>
+
+    </div>
+
+    <script>
+        // DOM Elements
+        const assignmentsInput = document.getElementById('assignments');
+        const targetDateInput = document.getElementById('targetDate');
+        const generateButton = document.getElementById('generateButton');
+        const resultsSection = document.getElementById('resultsSection');
+        const pacingTableContainer = document.getElementById('pacingTableContainer');
+        const copyButton = document.getElementById('copyButton');
+        const printButton = document.getElementById('printButton');
+        const messageArea = document.getElementById('messageArea');
+
+        // Encouragement messages for the table
+        const encouragements = [
+            "You're on fire! 🔥", "Great job!", "Keep it up! 👍", "Making progress! ✨", 
+            "Almost there! 🏁", "You can do it! 💪", "Believe in yourself! 🌟",
+            "One step closer! 🐾", "Awesome effort! 🏆", "You're a star! ⭐"
+        ];
+
+        // Set minimum date for targetDateInput to today
+        const today = new Date();
+        const todayString = today.toISOString().split('T')[0];
+        targetDateInput.setAttribute('min', todayString);
+
+        generateButton.addEventListener('click', generatePacingGuide);
+        copyButton.addEventListener('click', copyTableToClipboard);
+        printButton.addEventListener('click', () => window.print());
+
+        function displayMessage(message, type = 'error') {
+            messageArea.innerHTML = ''; // Clear previous messages
+            const messageDiv = document.createElement('div');
+            messageDiv.textContent = message;
+            messageDiv.className = `message-box ${type === 'success' ? 'message-box-success' : 'message-box-error'}`;
+            messageArea.appendChild(messageDiv);
+            messageArea.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            setTimeout(() => {
+                if (messageArea.contains(messageDiv)) {
+                    messageArea.removeChild(messageDiv);
+                }
+            }, 5000); 
+        }
+
+        // Function to determine if a line is a category or a task
+        function isCategoryLine(line) {
+            const lowerLine = line.toLowerCase().trim();
+            if (!lowerLine) return false; 
+            const words = lowerLine.split(/\s+/);
+            const taskVerbs = ['read', 'write', 'complete', 'study', 'do', 'finish', 'answer', 'work on', 'prepare', 'create', 'make', 'review', 'research', 'outline', 'solve', 'practice', 'organize', 'submit', 'begin', 'start', 'continue', 'check', 'edit', 'revise', 'draft', 'watch', 'listen', 'attend', 'call', 'email', 'buy', 'get', 'find', 'bring', 'go to'];
+            if (taskVerbs.some(verb => lowerLine.startsWith(verb))) return false;
+            if (/\b(pg|page|p\.|problems|problem|exercises|exercise|questions|question|quiz|test|exam|essay|paper|report|lab|worksheet|hw|assignment)\b/i.test(lowerLine) && /\d/.test(lowerLine)) return false; 
+            if (/\b(chapter|ch|unit|lesson|section|module)\b/i.test(lowerLine) && /\d/.test(lowerLine) && words.length > 2) return false;
+            if (/^\s*([PpQq#]\s*)?(\d+([-,]\s*\d+)*)\s*$/.test(line) && line.length < 15) {
+                if(words.length === 1 && /^\d{4}$/.test(line) && parseInt(line) > 1900 && parseInt(line) < 2100) return true;
+                return false;
+            }
+            const knownCategoryWords = ['math', 'mathematics', 'science', 'history', 'english', 'ela', 'language arts', 'social studies', 'reading', 'writing', 'art', 'music', 'geography', 'physics', 'chemistry', 'biology', 'algebra', 'geometry', 'spanish', 'french', 'german', 'latin', 
+                                     'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday',
+                                     'january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+            if (words.length > 0 && words.length <= 3 && words.every(word => knownCategoryWords.includes(word.replace(/[^a-z]/gi, '')))) return true;
+            if (words.length <= 3) {
+                let numDigits = (line.match(/\d/g) || []).length;
+                if (numDigits > 3 && words.length > 1 && !/^\d{4}$/.test(line)) return false;
+                if (/\b(chapter|ch|unit|lesson|section|module|topic|part|grade|week|day)\b/i.test(lowerLine) && /\d/.test(lowerLine) && words.length <= 2) return true;
+                if (numDigits > 0 && !(words.length === 1 && /^\d{4}$/.test(line) && parseInt(line) > 1900 && parseInt(line) < 2100 ) ) return false;
+                return true;
+            }
+            return false;
+        }
+
+        function countWeekdays(startDate, endDate) {
+            let count = 0;
+            const currentDate = new Date(startDate);
+            while (currentDate <= endDate) {
+                const day = currentDate.getDay();
+                if (day !== 0 && day !== 6) { // 0 is Sunday, 6 is Saturday
+                    count++;
+                }
+                currentDate.setDate(currentDate.getDate() + 1);
+            }
+            return count;
+        }
+
+        function generatePacingGuide() {
+            messageArea.innerHTML = ''; 
+            const assignmentsText = assignmentsInput.value.trim();
+            const targetDateValue = targetDateInput.value;
+
+            if (!assignmentsText) {
+                displayMessage("Oops! Don't forget to list your assignments. You need tasks to make a plan!");
+                assignmentsInput.focus();
+                return;
+            }
+            if (!targetDateValue) {
+                displayMessage("Hey there! Please pick a 'caught up' date so we know your goal.");
+                targetDateInput.focus();
+                return;
+            }
+
+            const rawLines = assignmentsText.split('\n').map(a => a.trim());
+            const processedAssignments = [];
+            let activeCategory = "";
+            for (const line of rawLines) {
+                if (line === "") continue;
+                if (isCategoryLine(line)) {
+                    activeCategory = line; 
+                } else {
+                    if (activeCategory) {
+                        processedAssignments.push(`${activeCategory}: ${line}`);
+                    } else {
+                        processedAssignments.push(line); 
+                    }
+                }
+            }
+
+            if (processedAssignments.length === 0) {
+                displayMessage("Looks like there are no specific tasks listed. Please add some actionable assignments!");
+                assignmentsInput.focus();
+                return;
+            }
+
+            const targetDateObj = new Date(targetDateValue + "T23:59:59"); 
+            const currentDateObj = new Date();
+            currentDateObj.setHours(0, 0, 0, 0); 
+
+            if (targetDateObj < currentDateObj) {
+                displayMessage("Uh oh! Your target date is in the past. Pick a date in the future, superstar!");
+                targetDateInput.focus();
+                return;
+            }
+
+            // --- Calculate Weekdays Available ---
+            let weekdaysAvailable = countWeekdays(currentDateObj, targetDateObj);
+            if (weekdaysAvailable <= 0) {
+                // If target is today and today is a weekend, or no weekdays in range,
+                // we need to ensure there's at least one "day" to assign tasks to if any exist.
+                // This can happen if the target is e.g. a Sunday and today is Saturday.
+                // We'll find the next available weekday.
+                let tempDate = new Date(currentDateObj);
+                while(tempDate.getDay() === 0 || tempDate.getDay() === 6) {
+                    tempDate.setDate(tempDate.getDate() + 1);
+                    if (tempDate > targetDateObj && processedAssignments.length > 0) {
+                        // If we had to push past the target to find a weekday, but still have tasks,
+                        // we effectively make the target this new weekday for scheduling.
+                        targetDateObj.setTime(tempDate.getTime()); 
+                    }
+                }
+                weekdaysAvailable = countWeekdays(currentDateObj, targetDateObj);
+                if (weekdaysAvailable <= 0 && processedAssignments.length > 0) weekdaysAvailable = 1; // Fallback if still zero but tasks exist
+                 else if (weekdaysAvailable <=0 && processedAssignments.length == 0) weekdaysAvailable = 0;
+            }
+            
+            const numAssignments = processedAssignments.length;
+            const schedule = [];
+            let assignmentIndex = 0;
+            let currentScheduleDate = new Date(currentDateObj);
+
+            // If today is a weekend, start scheduling from the next weekday
+            while (currentScheduleDate.getDay() === 0 || currentScheduleDate.getDay() === 6) {
+                currentScheduleDate.setDate(currentScheduleDate.getDate() + 1);
+            }
+
+
+            if (weekdaysAvailable === 0 && numAssignments > 0) {
+                 // This case might happen if targetDate is today and today is a weekend.
+                 // Or if the date range is very short and contains only weekends.
+                 // We need to find the *next* available weekday.
+                 let nextWeekday = new Date(currentDateObj);
+                 while(nextWeekday.getDay() === 0 || nextWeekday.getDay() === 6) {
+                    nextWeekday.setDate(nextWeekday.getDate() + 1);
+                 }
+                 // If the target date was before this next weekday, show a message.
+                 if (targetDateObj < nextWeekday && numAssignments > 0) {
+                    displayMessage("Your target date doesn't include any weekdays from today. Try a later date! For now, I'll put all tasks on the next available weekday.", "error");
+                 }
+                 
+                 schedule.push({
+                    date: nextWeekday.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }),
+                    tasks: processedAssignments,
+                    message: "Let's tackle these! You can do it! 💪"
+                 });
+                 weekdaysAvailable = 1; // For rendering logic
+            } else if (weekdaysAvailable > 0) {
+                for (let i = 0; i < weekdaysAvailable && assignmentIndex < numAssignments; ) {
+                    // Skip weekends for the currentScheduleDate
+                    while (currentScheduleDate.getDay() === 0 || currentScheduleDate.getDay() === 6) {
+                        currentScheduleDate.setDate(currentScheduleDate.getDate() + 1);
+                    }
+                    // Ensure we don't go past the target date for scheduling, unless all tasks are on one day.
+                    if (currentScheduleDate > targetDateObj && schedule.length > 0) break;
+
+
+                    const baseTasksPerDay = Math.floor(numAssignments / weekdaysAvailable);
+                    const daysWithExtraTask = numAssignments % weekdaysAvailable;
+                    // This 'i' here should track the number of weekdays processed, not calendar days.
+                    let tasksForThisDayCount = baseTasksPerDay + (schedule.length < daysWithExtraTask ? 1 : 0);
+                    
+                    // Special handling if weekdaysAvailable is less than tasks, put more tasks on earlier days
+                    if (numAssignments > weekdaysAvailable && i === 0 && tasksForThisDayCount * weekdaysAvailable < numAssignments) {
+                        tasksForThisDayCount = Math.ceil(numAssignments / weekdaysAvailable);
+                    }
+
+
+                    const tasksOnThisDay = [];
+                    for (let j = 0; j < tasksForThisDayCount && assignmentIndex < numAssignments; j++) {
+                        tasksOnThisDay.push(processedAssignments[assignmentIndex]);
+                        assignmentIndex++;
+                    }
+
+                    if (tasksOnThisDay.length > 0) {
+                        schedule.push({
+                            date: currentScheduleDate.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }),
+                            tasks: tasksOnThisDay,
+                            message: encouragements[Math.floor(Math.random() * encouragements.length)]
+                        });
+                        i++; // Increment weekday counter only when tasks are scheduled for a weekday
+                    }
+                    currentScheduleDate.setDate(currentScheduleDate.getDate() + 1); // Move to next calendar day
+                }
+            }
+
+
+            // If there are remaining assignments (e.g., due to rounding or if weekdaysAvailable was 0 but tasks existed)
+            // and they haven't been scheduled, add them to the last scheduled day or a new day if schedule is empty.
+            if (assignmentIndex < numAssignments) {
+                let lastScheduledDay;
+                if (schedule.length > 0) {
+                    lastScheduledDay = schedule[schedule.length - 1];
+                } else {
+                    // If schedule is empty, find the next possible weekday (should be handled by weekdaysAvailable=0 block, but as a fallback)
+                    let nextFallbackWeekday = new Date(currentDateObj);
+                     while(nextFallbackWeekday.getDay() === 0 || nextFallbackWeekday.getDay() === 6) {
+                        nextFallbackWeekday.setDate(nextFallbackWeekday.getDate() + 1);
+                     }
+                     if (targetDateObj < nextFallbackWeekday) {
+                        displayMessage("Your chosen dates don't have enough weekdays! Some tasks might be scheduled after your target. Consider picking a later date.", 'error');
+                     }
+
+                    schedule.push({
+                        date: nextFallbackWeekday.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }),
+                        tasks: [],
+                        message: "Let's get these done! 👍"
+                    });
+                    lastScheduledDay = schedule[0];
+                }
+                
+                while(assignmentIndex < numAssignments) {
+                    lastScheduledDay.tasks.push(processedAssignments[assignmentIndex]);
+                    assignmentIndex++;
+                }
+                 displayMessage("Some tasks were added to the last day to fit everything in. You're doing great!", 'success');
+            }
+            
+
+            if (schedule.length === 0 && numAssignments > 0) {
+                // This is a fallback if no schedule was generated but tasks exist.
+                // Should ideally be caught by the weekdaysAvailable === 0 block.
+                let emergencyDate = new Date(currentDateObj);
+                while (emergencyDate.getDay() === 0 || emergencyDate.getDay() === 6) {
+                    emergencyDate.setDate(emergencyDate.getDate() + 1);
+                }
+                schedule.push({
+                    date: emergencyDate.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }),
+                    tasks: processedAssignments,
+                    message: "Let's tackle these! You can do it! 💪"
+                });
+                displayMessage("Your plan is ready! All tasks are set for the next available weekday.", 'success');
+            } else if (schedule.length > 0) {
+                 displayMessage("Woohoo! Your personalized weekday pacing guide is ready below!", 'success');
+            }
+
+
+            renderTable(schedule);
+            resultsSection.classList.remove('hidden');
+            resultsSection.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function renderTable(schedule) {
+            if (!schedule || schedule.length === 0) {
+                pacingTableContainer.innerHTML = "<p class='text-gray-600'>No assignments to schedule for weekdays. Try adding tasks or pick a later date that includes weekdays!</p>";
+                copyButton.classList.add('hidden'); // Hide copy button if no table
+                printButton.classList.add('hidden'); // Hide print button if no table
+                return;
+            }
+            copyButton.classList.remove('hidden');
+            printButton.classList.remove('hidden');
+
+            let tableHTML = `
+                <table id="pacingTable" class="w-full text-sm text-left text-gray-700 rounded-lg overflow-hidden shadow-md">
+                    <thead class="text-xs text-white uppercase bg-blue-500">
+                        <tr>
+                            <th scope="col" class="px-4 py-3 sm:px-6">Date (Weekday)</th>
+                            <th scope="col" class="px-4 py-3 sm:px-6">Your Awesome Tasks for Today!</th>
+                            <th scope="col" class="px-4 py-3 sm:px-6 hidden sm:table-cell">You Got This!</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            schedule.forEach(day => {
+                tableHTML += `
+                    <tr class="bg-white border-b hover:bg-blue-50">
+                        <td class="px-4 py-4 sm:px-6 font-medium text-gray-900">${day.date}</td>
+                        <td class="px-4 py-4 sm:px-6">
+                            ${day.tasks.length > 0 ? 
+                                `<ul class="list-disc list-inside space-y-1">${day.tasks.map(task => `<li>${escapeHtml(task)}</li>`).join('')}</ul>` :
+                                `<span class="text-gray-500 italic">Way to go! No specific tasks for today. Maybe review or relax!</span>`
+                            }
+                        </td>
+                        <td class="px-4 py-4 sm:px-6 text-blue-600 font-medium hidden sm:table-cell">${day.message}</td>
+                    </tr>
+                `;
+            });
+
+            tableHTML += `</tbody></table>`;
+            pacingTableContainer.innerHTML = tableHTML;
+        }
+        
+        function escapeHtml(unsafe) {
+            if (unsafe === null || typeof unsafe === 'undefined') return '';
+            return unsafe
+                 .toString()
+                 .replace(/&/g, "&amp;")
+                 .replace(/</g, "&lt;")
+                 .replace(/>/g, "&gt;")
+                 .replace(/"/g, "&quot;")
+                 .replace(/'/g, "&#039;");
+        }
+
+        function copyTableToClipboard() {
+            const table = document.getElementById('pacingTable');
+            if (!table) {
+                displayMessage("Hmm, there's no plan to copy yet. Generate your guide first!", 'error');
+                return;
+            }
+            const range = document.createRange();
+            range.selectNode(table);
+            const selection = window.getSelection();
+            selection.removeAllRanges(); 
+            selection.addRange(range);
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    displayMessage('Pacing guide copied to clipboard! You can paste it now. 🎉', 'success');
+                } else {
+                    displayMessage('Oops, couldn’t copy. Try selecting the table manually (Ctrl+C or Cmd+C).', 'error');
+                }
+            } catch (err) {
+                displayMessage('Error copying to clipboard. Try selecting manually.', 'error');
+                console.error('Clipboard copy error:', err);
+            }
+            selection.removeAllRanges(); 
+        }
+    </script>
+</body>
+</html>
